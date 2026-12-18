@@ -25,6 +25,24 @@ The seed script creates these accounts:
 
 > These are demo credentials for the assessment database only. Never use them in a real deployment.
 
+## Screenshots
+
+These files are kept in `docs/screenshots/` and captured from the running app before submission.
+
+| Screen | File |
+|---|---|
+| Login (with demo-fill buttons) | `docs/screenshots/login.png` |
+| Admin dashboard | `docs/screenshots/dashboard-admin.png` |
+| Ticket list with search and filters | `docs/screenshots/tickets-list.png` |
+| Ticket detail with status controls and comments | `docs/screenshots/ticket-detail.png` |
+| New ticket form | `docs/screenshots/new-ticket.png` |
+| Mobile layout (375 px) | `docs/screenshots/mobile.png` |
+| Code0 session evidence | `docs/screenshots/code0-activity.png` |
+
+![Admin dashboard](docs/screenshots/dashboard-admin.png)
+
+![Ticket detail](docs/screenshots/ticket-detail.png)
+
 ## Features
 
 ### Resident
