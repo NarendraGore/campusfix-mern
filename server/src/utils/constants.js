@@ -11,14 +11,14 @@ export const TICKET_CATEGORIES = [
 
 export const TICKET_PRIORITIES = ['Low', 'Medium', 'High'];
 
-export const TICKET_STATUSES = ['Open', 'In Progress', 'Resolved', 'Closed'];
-
 export const TICKET_STATUS = {
   OPEN: 'Open',
   IN_PROGRESS: 'In Progress',
   RESOLVED: 'Resolved',
   CLOSED: 'Closed',
 };
+
+export const TICKET_STATUSES = Object.values(TICKET_STATUS);
 
 export const PAGINATION = {
   DEFAULT_PAGE: 1,
