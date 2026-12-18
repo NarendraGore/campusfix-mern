@@ -28,47 +28,58 @@ Never paste `server/.env`, `client/.env`, MongoDB URIs, or JWT secrets into Code
 
 ## Activity 1 — Plan and API contract review
 
-- **Date / phase:** _[fill date]_ — planning (before finalising backend behaviour)
+- **Date / phase:** 2026-12-18 — after backend, frontend, and tests were implemented
 - **Goal:** Have Code0 review `docs/PLAN.md` for missing edge cases, security gaps, and over-engineering before/while implementing the plan.
-- **Files in context:** `docs/PLAN.md` (sections 3, 6, 8, 9, 10, 12, 17)
-- **Prompt to use:**
+- **Files in context:** `docs/PLAN.md` (sections 3, 8, 9, 10, 17)
+- **Prompt used:**
   > “Read `docs/PLAN.md` for the CampusFix MERN project. Act as a senior full-stack reviewer. 1) Summarize the planned data model, status transition rules, and API endpoints. 2) Identify missing edge cases or security risks. 3) Point out anything over-engineered for a 72-hour internship assessment. Do not write code or edit files. Cite section numbers. Ask clarifying questions if needed.”
-- **How to verify its summary (do this yourself before logging):**
-  - Data model: `User` (name, unique lowercase email, passwordHash `select:false`, role resident/admin), `Ticket` (title, description, category, priority, hostelBlock, roomNumber, status, createdBy, assignedTo, resolvedAt), `Comment` (ticket, author, message).
-  - Transitions: `Open → In Progress` (admin); `In Progress → Resolved` (admin); `Resolved → Closed` or `Resolved → In Progress` (owner or admin); `Closed → Open` (admin). All others invalid.
-  - Endpoints: `/api/health`, `/api/auth/register|login|me`, `/api/tickets` GET/POST, `/api/tickets/:id`, `PATCH /api/tickets/:id/status`, `PATCH /api/tickets/:id/assign` (admin), `POST /api/tickets/:id/comments`, `GET /api/dashboard/stats`.
-  - Security: forced resident role on register, password never returned, JWT verification + user reload, ownership/role checks enforced in services, Zod validation, regex escaping for search, rate limits, JSON body limit, CORS allow-list.
-  - Over-engineering check: anything Code0 proposes that adds staff accounts, notifications, file uploads, or real-time sockets should be rejected for this 72-hour scope.
-- **Code0 output summary:** _[paste its summary and main findings, trimmed to 5–10 lines]_
-- **What I independently verified:** _[which findings you checked against the plan/code and which commands you ran]_
-- **What I accepted / rejected, and why:** _[list each finding: accepted → change made; rejected → reason]_
-- **Outcome (files, commit hash, test result):** _[e.g. “No plan change needed; confirmed rules match sections 9.3/10.3” or “Updated docs/PLAN.md section … in commit …”]_
-- **Evidence (screenshot path):** _[optional]_
+- **Code0 output summary (actual response, condensed):**
+  - Claimed the User model uses `fullName`; Ticket embeds a `comments` array and has `closedAt`; Comment uses `content` and `createdBy` (cited “Sections 15, 67–68”).
+  - Claimed `Resolved → Open` is the reopen transition and that `Open → In Progress` happens via `PATCH /:id/assign`; listed `POST /tickets` as “Resident only”.
+  - Claimed missing edge cases: no ObjectId validation, no email normalization, no explicit 400 for `PATCH /assign` on Closed, no Closed-transition rule, no comment ownership enforcement, no `page > 0` / limit validation.
+  - Claimed security gaps: no auth rate limiting, unvalidated `assignedTo`, no CSRF protection, no `q` length cap, `resolvedAt` set on every status update, no XSS sanitization, no assigned-user existence check.
+  - Suggested cutting `assignedTo` (described both as a `User` ref and as removable), collapsing UI primitives, replacing category breakdown bars with counts, and avoiding a CI matrix; said comment edit/delete and technician accounts were in the model.
+- **What I independently verified (against the real files):**
+  - The response did **not** match `docs/PLAN.md`: the file has 23 sections and the cited section/line numbers (e.g. “67–68”, “1123”, “89”, “86”, “102”) do not exist. Actual model/contract: `name` (`User.js`), separate `Comment` collection with `message`/`author` (`Comment.js`), `assignedTo` is a validated **string**, no `closedAt`, transitions exactly `Open → In Progress` (admin), `In Progress → Resolved` (admin), `Resolved → Closed | In Progress` (owner/admin), `Closed → Open` (admin) (`ticketStatus.service.js`). `POST /tickets` allows any authenticated user (PLAN §3/§9.1).
+  - Every real gap Code0 listed is already handled and covered: ObjectId Zod regex (`common.validator.js`) + tests (`tickets.test.js`: “400 for a malformed id”); email trim/lowercase + case-insensitive duplicate test (`auth.validator.js`, `auth.test.js`); page ≥ 1, limit 1–50, `q` max 100 (`ticket.validator.js`); Closed assignment returns 400 (`ticket.service.js:121`) and is tested; non-owner comments get 403 (`comment.service.js`) and are tested; auth limiter 20/15 min (`auth.routes.js`) plus global limiter (`app.js`); `assignedTo` Zod + Mongoose constraints; `resolvedAt` only set on Resolved and cleared on reopen (`ticket.service.js:97–104`, status tests).
+  - Refuted by code: no embedded comments, no comment edit/delete fields, no technician accounts or User ref for `assignedTo`, no multi-step form, no CI matrix (single Node 22 job in `.github/workflows/ci.yml`), search regex is escaped and length-capped, Dashboard is CSS bars not a chart library. CSRF is not applicable to `Authorization: Bearer` tokens (localStorage XSS trade-off is already documented in PLAN §7.3 and README).
+  - Commands: `npm run lint`, `npm run build`, `npm test` (server 49 passed, client 25 passed).
+- **What I accepted / rejected, and why:**
+  - **Acknowledged (no code change):** XSS risk from storing JWT in `localStorage` is real and already documented as a production trade-off; httpOnly cookies + CSRF would be future work.
+  - **Rejected as already implemented:** ObjectId validation, email normalization, pagination/search caps, comment ownership, closed-ticket assignment 400, rate limiting, `assignedTo` validation, `resolvedAt` handling, combined filters test.
+  - **Rejected as factually wrong / scope creep:** removing `assignedTo` (assignment is MVP feature F7 and is already a validated string), removing dashboard breakdowns (MVP feature F9, CSS-only), collapsing tested UI primitives, adding comment moderation, treating CSRF as relevant to bearer tokens, and cutting CI.
+- **Outcome:** No code or plan changes needed after verification; the review was logged as an example of why Code0 output must be checked against the repository instead of accepted. Logged in commit for the docs update; existing verification still green (49 backend tests, 25 frontend tests, lint, build).
+- **Evidence (screenshot path):** `docs/screenshots/code0-activity.png` (Code0 chat with this prompt/response)
 
 ---
 
 ## Activity 2 — Database schema and validation review
 
-- **Date / phase:** _[fill date]_ — after models and validators existed
+- **Date / phase:** 2026-12-18 — after models, validators, and backend tests existed
 - **Goal:** Review Mongoose models, indexes, and Zod schemas for gaps or inconsistencies before trusting the API tests.
 - **Files in context:** `server/src/models/User.js`, `server/src/models/Ticket.js`, `server/src/models/Comment.js`, `server/src/validators/auth.validator.js`, `server/src/validators/ticket.validator.js`, `server/src/validators/comment.validator.js`, `server/src/utils/constants.js`
-- **Prompt to use:**
+- **Prompt used:**
   > “Review these CampusFix files for schema and validation issues: `server/src/models/User.js`, `server/src/models/Ticket.js`, `server/src/models/Comment.js`, `server/src/validators/auth.validator.js`, `server/src/validators/ticket.validator.js`, `server/src/validators/comment.validator.js`, `server/src/utils/constants.js`. Act as a code reviewer. Do not edit files. Check: (1) mismatches between Zod and Mongoose rules, (2) missing or wrong indexes, (3) mass-assignment risks, (4) password leakage, (5) any invalid input that could bypass validation. List concrete findings with file and line references. If something is already fine, say so briefly.”
-- **Things to check yourself:**
-  - Registration validator has no `role` field, and `auth.service.js` hard-codes `role: 'resident'`; payload `role: 'admin'` is ignored (tested in `server/tests/auth.test.js`).
-  - Zod length/enum bounds match Mongoose length/enum bounds for title, description, message, name, email, password, block, room, category, priority, status.
-  - `passwordHash` has `select: false` and `User.toJSON` deletes it; responses return `toSafeUser()`.
-  - Indexes: unique email; `Ticket(status, createdAt)`, `Ticket(createdBy, createdAt)`, `Ticket(category)`, `Comment(ticket, createdAt)`.
-  - `assignedTo` allows string or null; closed ticket assignment blocked in service.
-- **Code0 output summary:** _[paste summary]_
+- **Code0 output summary (actual response, condensed):**
+  - Reported 19 issues, flagging as critical: mass assignment of `User.role`, `Ticket` server-owned fields, and `Comment` refs; high: password leakage via `.lean()`/`toObject()`, Zod vs Mongoose email regex mismatch; medium: missing indexes on `User.role`, `Ticket.assignedTo`, `Comment.author`, compound category index, password rules only in Zod.
+  - Also listed low-priority consistency items: `assignedTo` empty-string handling, server-owned fields absent from Zod schemas, defaults duplicated, and `TICKET_STATUS` vs `TICKET_STATUSES` duplication.
+  - Confirmed as already fine: length bounds, enums, `toJSON` transforms, timestamps.
 - **What I independently verified:**
-  - [ ] Ran `npm run lint -w server`
-  - [ ] Ran `npm test -w server` (validation/error/auth suites)
-  - [ ] Confirmed models build indexes and invalid enum/short strings return `400`
-  - [ ] Checked database state after rejected requests (nothing saved)
-- **What I accepted / changed / rejected, and why:** _[list each]_
-- **Outcome (files, commit hash, test result):** _[fill]_
-- **Evidence (screenshot path):** _[optional]_
+  - [x] Ran `npm run lint -w server` — pass.
+  - [x] Ran `npm test -w server` — 49 passed.
+  - [x] Mass assignment is blocked in practice: Zod objects strip unknown keys; `auth.service.register` destructures only `{ name, email, password }` and creates with `role: 'resident'`; `ticket.service.createTicket` spreads validated data first and then overwrites `createdBy`, `status`, `assignedTo`, `resolvedAt`; `comment.service.addComment` sets `ticket` and `author` itself. Test: “forces role to resident even when the payload asks for admin”.
+  - [x] No `.lean()`, `updateOne`, `findOneAndUpdate`, or `$set` usage in `server/src` (grep checked); all writes are `create()` or `save()` on loaded documents. `strict: true` default and `strictQuery: true` (`config/db.js`).
+  - [x] Password leakage: `passwordHash` has `select: false`, `User.toJSON` deletes it, and auth responses use `toSafeUser()`; `auth.test.js` asserts `passwordHash` is undefined on register and login responses. No `.lean()` queries exist.
+  - [x] Email regex: Zod `.email()` is the stricter gate and is applied on every HTTP register/login request, so the looser Mongoose regex cannot be reached with unvalidated input; seed emails are fixed valid values.
+  - [x] `assignedTo` empty string is rejected by Zod (`min(2)`), and controllers only read `req.validated.body`, never raw `req.body`.
+  - [x] Indexes in code match PLAN §8: unique email; `Ticket(status, createdAt)`, `Ticket(createdBy, createdAt)`, `Ticket(category)`; `Comment(ticket, createdAt)`. Confirmed no query by `User.role`, `Ticket.assignedTo`, or `Comment.author` exists in the app (the only `assignedTo` use is dashboard counting Open unassigned, covered by the status index on this dataset).
+  - [x] `TICKET_STATUS` and `TICKET_STATUSES` were separate literals — accepted as a genuine maintainability nit.
+- **What I accepted / changed / rejected, and why:**
+  - **Accepted and fixed:** derive `TICKET_STATUSES = Object.values(TICKET_STATUS)` so the status map is the single source of truth (commit `df84c22`); re-ran server lint and all 49 backend tests.
+  - **Rejected as already handled:** mass assignment (#4–7, #12–14), password leakage (#15), strict mode/update queries (#16), `assignedTo` empty string (#3).
+  - **Rejected as no change needed:** missing indexes (#8–11) — no current query path uses those fields; adding unused indexes is premature for the MVP; noted as future work if staff queues or comment-history search are added. Email regex difference (#1, #17) is harmless because Zod gates all HTTP input; password complexity (#2) is enforced at the only creation path; duplicated defaults (#6, #18) are intentional defence-in-depth and currently consistent.
+- **Outcome:** Commit `df84c22` refactors status constants; all other findings verified as already covered or not applicable. Server lint passes; backend tests 49/49.
+- **Evidence (screenshot path):** `docs/screenshots/code0-activity-2.png`
 
 ---
 

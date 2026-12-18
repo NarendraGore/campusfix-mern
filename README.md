@@ -8,10 +8,12 @@ Built for the **Frigga Cloud Software Developer Intern** assessment.
 
 | Item | Link |
 |---|---|
-| Frontend (Vercel) | _Add the deployed frontend URL here_ |
-| API (Render) | _Add the deployed API URL here_ |
-| API health check | `<API_URL>/api/health` |
+| Frontend (Vercel) | https://campusfix-gray-phi.vercel.app |
+| API (Render) | https://campusfix-api-inml.onrender.com/api |
+| API health check | https://campusfix-api-inml.onrender.com/api/health |
 | GitHub repository | https://github.com/NarendraGore/campusfix-mern |
+
+> The API runs on Render's free tier and spins down when idle; the first request after a pause can take 30–60 seconds.
 
 ### Demo accounts
 

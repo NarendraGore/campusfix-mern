@@ -85,4 +85,8 @@ Fill this in after each run. Keep the command output or a screenshot in `docs/sc
 | 2026-12-18 | `npm run build -w client` | pass | production bundle built |
 | 2026-12-18 | `npm test -w client` | 25 passed | 9 files |
 | 2026-12-18 | `npm test -w server` | 49 passed | 6 files, MongoDB 7.0.14 in-memory |
-|  | Manual QA |  | to be done on the running app |
+| 2026-12-18 | Manual QA | passed | local app: login, create/list/filter tickets, assign, status transitions, comments, access denial |
+| 2026-12-18 | Deployed API `/api/health` | ok | `https://campusfix-api-inml.onrender.com/api/health` returns `status: ok`, `db: connected` |
+| 2026-12-18 | Deployed frontend bundle | pass | production bundle calls `https://campusfix-api-inml.onrender.com/api` (no `localhost` URLs) |
+| 2026-12-18 | Deployed CORS preflight + login | pass | `Access-Control-Allow-Origin` echoes `https://campusfix-gray-phi.vercel.app`; admin login 200, token returned, no `passwordHash` |
+| 2026-12-18 | Deployed API data | pass | admin `/tickets` returns 12 seeded tickets with pagination; `/dashboard/stats` totals 12; `/auth/me` returns admin |
