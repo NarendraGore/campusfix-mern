@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "CampusFix — hostel and campus maintenance request tracker (MERN)",
+  "engines": {
+    "node": ">=20"
+  },
   "workspaces": [
     "client",
     "server"

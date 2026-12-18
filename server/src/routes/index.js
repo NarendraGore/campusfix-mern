@@ -1,5 +1,8 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
+import authRoutes from './auth.routes.js';
+import dashboardRoutes from './dashboard.routes.js';
+import ticketRoutes from './ticket.routes.js';
 
 const router = Router();
 
@@ -15,5 +18,9 @@ router.get('/health', (req, res) => {
     },
   });
 });
+
+router.use('/auth', authRoutes);
+router.use('/tickets', ticketRoutes);
+router.use('/dashboard', dashboardRoutes);
 
 export default router;

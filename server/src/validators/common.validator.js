@@ -1,0 +1,9 @@
+import { z } from 'zod';
+
+export const objectIdSchema = z
+  .string()
+  .regex(/^[0-9a-fA-F]{24}$/, 'Invalid identifier');
+
+export const idParamSchema = z.object({
+  id: objectIdSchema,
+});
