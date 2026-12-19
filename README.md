@@ -400,19 +400,19 @@ Code0 (VS Code extension `frigga.code0`) was used as a **review and debugging as
 5. Prove the result with a command, test, or manual check.
 6. Record the session in [`docs/code0-log.md`](docs/code0-log.md).
 
-Code0 was configured with the free **OpenRouter** provider. The raw log records the date, prompt, output summary, independent verification, decision, outcome, and what can be explained in my own words.
+Code0 was configured with the free **OpenRouter** provider. The raw log records the date, prompt, output summary, independent verification, decision, and outcome for each session.
 
 ### Code0 activities
 
-| # | Activity | What Code0 was asked | How the result was verified |
+| # | Activity | What Code0 was asked | How the result was verified / outcome |
 |---|---|---|---|
-| 1 | Plan and API contract review | Review the data model, status transitions, and endpoints for edge cases, security gaps, and over-engineering | Compared findings with the assessment requirements; updated the plan only where justified |
-| 2 | Schema and validation review | Review Mongoose models, indexes, and Zod schemas | Ran validation/error tests; checked invalid input, duplicates, and index definitions |
-| 3 | Auth and RBAC security review | Look for token, ownership, and role-escalation bypasses | Tested forged/expired tokens, cross-user access, forced `role: admin` registration, and admin-only transitions |
-| 4 | Debugging a real bug | Diagnose an actual failure with the exact error and relevant files | Reproduced before, applied the smallest fix, confirmed after, added or updated a regression test |
-| 5 | Test generation and gap review | Generate Supertest cases and point out missing edge cases | Ran the suite, removed weak/duplicate tests, and verified that breaking a rule makes a test fail |
+| 1 | Plan and API contract review | Review the planned data model, status transitions, and endpoints for edge cases, security gaps, and over-engineering | Compared claims with `docs/PLAN.md` and the real code; most claims were stale or incorrect, so no plan or code change was made — lint, build, and tests still passed |
+| 2 | Schema and validation review | Review Mongoose models, indexes, and Zod schemas | Verified each finding; accepted one maintainability fix (`TICKET_STATUSES = Object.values(TICKET_STATUS)`, commit `df84c22`); rejected others as already handled or premature; lint and tests passed |
+| 3 | Auth and RBAC security review | Look for token, ownership, and role-escalation bypasses | Checked forced resident role, ownership checks, admin-only transitions, forged/expired/deleted-user tokens, mass assignment, and `passwordHash` exposure against code and tests; no code change was needed |
+| 4 | Debugging a real bug | Diagnose the React 19 `react-hooks/set-state-in-effect` lint failure and explain idiomatic data-fetching patterns | Compared the explanation with the hooks and pages; two pattern descriptions did not match the real code, so no code change was made; client lint stayed green with the rule enabled and frontend tests passed |
+| 5 | Test generation and gap review | Propose missing high-value edge cases for the backend and frontend suites | Checked all 51 suggestions against the real suites; added 19 tests (8 backend, 11 frontend), rejected already-covered or incorrect items, fixed a clear-filters search bug exposed by the new test, and ran a mutation check; 57 backend and 36 frontend tests pass |
 
-Detailed prompts, outputs, verification notes, and commit references are in [`docs/code0-log.md`](docs/code0-log.md).
+Detailed prompts, outputs, verification notes, decisions, and commit references are in [`docs/code0-log.md`](docs/code0-log.md).
 
 ## Design trade-offs
 
