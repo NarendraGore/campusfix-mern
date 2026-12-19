@@ -39,19 +39,19 @@ The test helper refuses to run unless the database name is exactly `campusfix_te
 
 | Suite | Coverage |
 |---|---|
-| Auth | registration, forced resident role, duplicate email, validation, login success/failure, `/me`, missing/invalid/expired tokens |
-| Tickets | create with server-owned fields, validation, role-scoped lists, filters, search escaping, pagination, detail access, 404/400 handling |
-| Status | every allowed/disallowed transition, admin-only transitions, owner-only close/reopen, `resolvedAt` behaviour |
-| Assignment | admin assign/clear, resident forbidden, invalid name, closed ticket forbidden |
-| Comments | owner/admin create, non-owner forbidden, validation, chronological order |
-| Dashboard | resident scoping, admin campus-wide stats, zero-value keys, unassigned open count |
+| Auth | registration, forced resident role, duplicate email, validation, password letter+number rules, login success/failure, rate limiting 429, `/me`, missing/invalid/expired/deleted-user tokens |
+| Tickets | create with server-owned fields, validation, role-scoped lists, forged token role claim ignored, filters, search escaping, pagination, detail access, 404/400 handling |
+| Status | every allowed/disallowed transition, admin-only transitions (pure + API), owner-only close/reopen, `resolvedAt` behaviour, malformed id |
+| Assignment | admin assign/clear, resolved ticket allowed, resident forbidden, invalid name, closed ticket forbidden |
+| Comments | owner/admin create on any status, non-owner forbidden, validation, chronological order, missing/malformed ticket |
+| Dashboard | resident scoping, admin campus-wide stats, zero-value keys, unassigned open count, recent ticket ordering |
 | Errors | health endpoint, JSON 404, malformed JSON, oversized body, validation envelope |
 
 ## Frontend tests
 
 - **Framework:** Vitest + React Testing Library + `jsdom`.
 - **Mocking:** API modules are mocked with `vi.mock`; pages are rendered inside `MemoryRouter` and a real `AuthContext.Provider` with a test auth value.
-- **Coverage:** login validation/error/success, register mismatch/success, protected/public route guards, badges, ticket card, ticket list loading/empty/error+retry, new-ticket validation/server errors/navigation, status controls per role, ticket detail resident/admin behaviour and confirmation dialog.
+- **Coverage:** login validation/error/success, register mismatch/success, protected/public route guards, badges, ticket card, ticket list loading/empty/error+retry, filters, debounced search, pagination, clear filters, new-ticket validation/empty fields/in-flight disabled/server errors/navigation, status controls per role, ticket detail resident/admin behaviour, comment rendering/posting, transition confirmation (close and reopen), failed transition toast, admin assignment call.
 
 ## Manual QA checklist
 
@@ -85,6 +85,11 @@ Fill this in after each run. Keep the command output or a screenshot in `docs/sc
 | 2026-12-18 | `npm run build -w client` | pass | production bundle built |
 | 2026-12-18 | `npm test -w client` | 25 passed | 9 files |
 | 2026-12-18 | `npm test -w server` | 49 passed | 6 files, MongoDB 7.0.14 in-memory |
+| 2026-12-19 | `npm run lint` | pass | server + client (includes new edge-case tests) |
+| 2026-12-19 | `npm test -w server` | 57 passed | 6 files; 8 edge-case tests added from Code0 Activity 5 review |
+| 2026-12-19 | `npm test -w client` | 36 passed | 9 files; 11 edge-case tests added, clear-filters search bug fixed |
+| 2026-12-19 | `npm run build` | pass | production client build after tests/fix |
+| 2026-12-19 | Mutation check | caught | removed `Closed->Open` from `ADMIN_ONLY_TRANSITIONS`; 2 status tests failed; reverted |
 | 2026-12-18 | Manual QA | passed | local app: login, create/list/filter tickets, assign, status transitions, comments, access denial |
 | 2026-12-18 | Deployed API `/api/health` | ok | `https://campusfix-api-inml.onrender.com/api/health` returns `status: ok`, `db: connected` |
 | 2026-12-18 | Deployed frontend bundle | pass | production bundle calls `https://campusfix-api-inml.onrender.com/api` (no `localhost` URLs) |

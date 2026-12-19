@@ -39,7 +39,11 @@ These files are kept in `docs/screenshots/` and captured from the running app be
 | Ticket detail with status controls and comments | `docs/screenshots/ticket-detail.png` |
 | New ticket form | `docs/screenshots/new-ticket.png` |
 | Mobile layout (375 px) | `docs/screenshots/mobile.png` |
-| Code0 session evidence | `docs/screenshots/code0-activity.png` |
+| Code0 Activity 1 — plan and API contract review | `docs/screenshots/code0-activity.png` |
+| Code0 Activity 2 — schema and validation review | `docs/screenshots/code0-activity-2.png` |
+| Code0 Activity 3 — auth and RBAC security review | `docs/screenshots/code0-activity-3.png` |
+| Code0 Activity 4 — React hooks lint debugging | `docs/screenshots/code0-activity-4.png` |
+| Code0 Activity 5 — test gap review | `docs/screenshots/code0-activity-5.png` |
 
 ![Admin dashboard](docs/screenshots/dashboard-admin.png)
 
