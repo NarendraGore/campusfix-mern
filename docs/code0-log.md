@@ -15,14 +15,14 @@ Never paste `server/.env`, `client/.env`, MongoDB URIs, or JWT secrets into Code
 - **Phase:** Phase A — environment setup
 - **Code0 version:** 2.3.5 (VS Code extension `frigga.code0`)
 - **Provider:** OpenRouter (free model)
-- **Frigga account / organization:** _[fill in your organization name]_
+- **Frigga account / organization:** Personal account (no organization shown)
 - **Goal:** Confirm Code0 can see this workspace and is ready for development.
 - **Test prompt used:**
   > “Confirm you can see this workspace. What files and folders are currently here?”
-- **Code0 response summary:** _[paste 1–3 lines of its answer here]_
-- **Independent verification:** _[confirm that the files it listed match the real workspace, e.g. `docs/PLAN.md`]_
+- **Code0 response summary:** Code0 listed the folders `client`, `docs`, `server`, and `.github`, and the files `.editorconfig`, `.gitattributes`, `.gitignore`, `.prettierignore`, `.prettierrc`, `package-lock.json`, `package.json` (noting MERN stack, Node >= 20, private, workspaces `client` & `server`), and `README.md`. It also noted that hidden files and build-output folders exist but were not shown, and that the project uses standard npm scripts (`dev`, `build`, `test`, `lint`, `seed`).
+- **Independent verification:** All listed folders and files exist at the repo root; `package.json` matches the described MERN workspace setup, and `README.md` exists.
 - **Outcome:** Code0 chat works with OpenRouter; ready for Activity 1.
-- **Evidence:** _[optional screenshot path under `docs/screenshots/`]_
+- **Evidence:** No screenshot captured; workspace listing verified directly against the repo root.
 
 ---
 
