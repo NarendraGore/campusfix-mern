@@ -110,6 +110,7 @@ describe('Dashboard stats API', () => {
     });
     expect(res.body.data.unassignedOpen).toBe(2);
     expect(res.body.data.recentTickets).toHaveLength(5);
+    expect(res.body.data.recentTickets[0].title).toBe('Ticket six');
   });
 
   it('requires authentication', async () => {

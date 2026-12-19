@@ -81,6 +81,37 @@ describe('Comments API', () => {
     expect(await Comment.countDocuments()).toBe(0);
   });
 
+  it('allows the owner and an admin to comment on Resolved and Closed tickets', async () => {
+    const owner = await createUser();
+    const admin = await createUser({ role: 'admin' });
+
+    for (const status of ['Resolved', 'Closed']) {
+      const ticket = await createTicket(owner.user, { status });
+      const ownerRes = await request(app)
+        .post(`/api/tickets/${ticket._id}/comments`)
+        .set(authHeader(owner.token))
+        .send({ message: `Owner update on ${status}` });
+      const adminRes = await request(app)
+        .post(`/api/tickets/${ticket._id}/comments`)
+        .set(authHeader(admin.token))
+        .send({ message: `Admin update on ${status}` });
+
+      expect(ownerRes.status).toBe(201);
+      expect(adminRes.status).toBe(201);
+      expect(await Comment.countDocuments({ ticket: ticket._id })).toBe(2);
+    }
+  });
+
+  it('returns 400 for a malformed ticket id on comment creation', async () => {
+    const owner = await createUser();
+    const res = await request(app)
+      .post('/api/tickets/not-an-object-id/comments')
+      .set(authHeader(owner.token))
+      .send({ message: 'Hello there' });
+
+    expect(res.status).toBe(400);
+  });
+
   it('returns 404 when commenting on a missing ticket', async () => {
     const owner = await createUser();
     const ticket = await createTicket(owner.user);

@@ -218,6 +218,37 @@ describe('Ticket status API', () => {
     expect(saved.status).toBe('Open');
   });
 
+  it('blocks residents from all admin-only transitions via the API without changing the DB', async () => {
+    const resident = await createUser();
+    const adminOnlyCases = [
+      ['Open', 'In Progress'],
+      ['In Progress', 'Resolved'],
+      ['Closed', 'Open'],
+    ];
+
+    for (const [from, to] of adminOnlyCases) {
+      const ticket = await createTicket(resident.user, { status: from });
+      const res = await request(app)
+        .patch(`/api/tickets/${ticket._id}/status`)
+        .set(authHeader(resident.token))
+        .send({ status: to });
+
+      expect(res.status).toBe(403);
+      const saved = await Ticket.findById(ticket._id);
+      expect(saved.status).toBe(from);
+    }
+  });
+
+  it('returns 400 for a malformed ticket id on status update', async () => {
+    const resident = await createUser();
+    const res = await request(app)
+      .patch('/api/tickets/not-an-object-id/status')
+      .set(authHeader(resident.token))
+      .send({ status: 'In Progress' });
+
+    expect(res.status).toBe(400);
+  });
+
   it('returns 404 when updating a missing ticket', async () => {
     const admin = await createUser({ role: 'admin' });
     const resident = await createUser();
@@ -252,6 +283,22 @@ describe('Ticket assignment API', () => {
       .send({ assignedTo: null });
     expect(cleared.status).toBe(200);
     expect(cleared.body.data.assignedTo).toBeNull();
+  });
+
+  it('lets an admin assign a Resolved ticket because only Closed tickets are locked', async () => {
+    const resident = await createUser();
+    const admin = await createUser({ role: 'admin' });
+    const ticket = await createTicket(resident.user, { status: 'Resolved' });
+
+    const res = await request(app)
+      .patch(`/api/tickets/${ticket._id}/assign`)
+      .set(authHeader(admin.token))
+      .send({ assignedTo: 'Ramesh - Electrician' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.assignedTo).toBe('Ramesh - Electrician');
+    const saved = await Ticket.findById(ticket._id);
+    expect(saved.assignedTo).toBe('Ramesh - Electrician');
   });
 
   it('blocks residents, invalid names, and closed tickets', async () => {

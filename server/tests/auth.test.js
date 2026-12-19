@@ -147,4 +147,44 @@ describe('Auth API', () => {
 
     expect(res.status).toBe(401);
   });
+
+  it('enforces password letter and number rules without requiring uppercase', async () => {
+    const noNumber = await request(app)
+      .post('/api/auth/register')
+      .send({ ...validRegistration, email: 'nonumber@example.com', password: 'onlyletters' });
+    expect(noNumber.status).toBe(400);
+    expect(noNumber.body.errors).toHaveProperty('password');
+
+    const lowercaseOnly = await request(app)
+      .post('/api/auth/register')
+      .send({ ...validRegistration, email: 'lowercase@example.com', password: 'lowercase1' });
+    expect(lowercaseOnly.status).toBe(201);
+    expect(lowercaseOnly.body.data.user.email).toBe('lowercase@example.com');
+  });
+
+  it('rate-limits repeated auth attempts with 429 outside the test environment', async () => {
+    const originalNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'development';
+
+    try {
+      for (let attempt = 1; attempt <= 20; attempt += 1) {
+        const res = await request(app)
+          .post('/api/auth/login')
+          .send({ email: 'nobody@example.com', password: 'WrongPass1' });
+        expect(res.status).toBe(401);
+      }
+
+      const limited = await request(app)
+        .post('/api/auth/login')
+        .send({ email: 'nobody@example.com', password: 'WrongPass1' });
+
+      expect(limited.status).toBe(429);
+      expect(limited.body).toEqual({
+        success: false,
+        message: 'Too many authentication attempts. Please try again later.',
+      });
+    } finally {
+      process.env.NODE_ENV = originalNodeEnv;
+    }
+  });
 });

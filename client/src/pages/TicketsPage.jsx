@@ -78,11 +78,15 @@ export default function TicketsPage() {
   );
 
   useEffect(() => {
+    // Only apply the debounced value once it has caught up with the input.
+    // This prevents a stale debounce from re-applying a search right after Clear.
+    if (debouncedSearch !== searchInput) return;
+
     const trimmedSearch = debouncedSearch.trim();
     if (trimmedSearch !== q) {
       updateParams({ q: trimmedSearch || undefined });
     }
-  }, [debouncedSearch, q, updateParams]);
+  }, [debouncedSearch, searchInput, q, updateParams]);
 
   useEffect(() => {
     if (lastAppliedQ.current !== q) {

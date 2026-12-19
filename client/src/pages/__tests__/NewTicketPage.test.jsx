@@ -98,4 +98,51 @@ describe('NewTicketPage', () => {
     expect(await screen.findByText('Ticket Detail Page')).toBeInTheDocument();
     expect(createTicket).toHaveBeenCalledTimes(1);
   });
+
+  it('shows required errors for empty fields without calling the API', async () => {
+    const user = userEvent.setup();
+    renderNewTicket();
+
+    await user.click(screen.getByRole('button', { name: 'Create Ticket' }));
+
+    expect(screen.getByText('Title is required')).toBeInTheDocument();
+    expect(screen.getByText('Description is required')).toBeInTheDocument();
+    expect(screen.getByText('Category is required')).toBeInTheDocument();
+    expect(screen.getByText('Hostel block is required')).toBeInTheDocument();
+    expect(screen.getByText('Room number is required')).toBeInTheDocument();
+    expect(createTicket).not.toHaveBeenCalled();
+  });
+
+  it('disables the submit button while the create request is in flight', async () => {
+    const user = userEvent.setup();
+    let resolveCreate;
+    createTicket.mockReturnValue(
+      new Promise((resolve) => {
+        resolveCreate = resolve;
+      })
+    );
+    renderNewTicket();
+
+    await fillValidForm(user);
+    await user.click(screen.getByRole('button', { name: 'Create Ticket' }));
+
+    expect(screen.getByRole('button', { name: /creating ticket/i })).toBeDisabled();
+
+    resolveCreate({ id: 'new-ticket-id' });
+    expect(await screen.findByText('Ticket Detail Page')).toBeInTheDocument();
+  });
+
+  it('shows a server error inline without navigating on conflict', async () => {
+    const user = userEvent.setup();
+    createTicket.mockRejectedValue({
+      response: { status: 409, data: { success: false, message: 'Title already exists' } },
+    });
+    renderNewTicket();
+
+    await fillValidForm(user);
+    await user.click(screen.getByRole('button', { name: 'Create Ticket' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Title already exists');
+    expect(screen.queryByText('Ticket Detail Page')).not.toBeInTheDocument();
+  });
 });

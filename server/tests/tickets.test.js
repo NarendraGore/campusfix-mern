@@ -1,4 +1,6 @@
+import jwt from 'jsonwebtoken';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { env } from '../src/config/env.js';
 import Ticket from '../src/models/Ticket.js';
 import { clearTestDB, connectTestDB, disconnectTestDB } from './helpers/db.js';
 import {
@@ -270,5 +272,29 @@ describe('Tickets API', () => {
     expect(missing.status).toBe(404);
     expect(malformed.status).toBe(400);
     expect(malformed.body.message).toBe('Validation failed');
+  });
+
+  it('ignores a forged role claim in the token and scopes by the database user', async () => {
+    const resident = await createUser({ name: 'Rohan' });
+    const other = await createUser({ name: 'Sneha' });
+    await createTicket(resident.user, { title: 'Rohan own ticket' });
+    await createTicket(other.user, { title: 'Sneha private ticket' });
+
+    const forgedToken = jwt.sign(
+      { sub: resident.user._id.toString(), role: 'admin' },
+      env.JWT_SECRET,
+      { expiresIn: '1h' }
+    );
+
+    const list = await request(app).get('/api/tickets').set(authHeader(forgedToken));
+    expect(list.status).toBe(200);
+    expect(list.body.data).toHaveLength(1);
+    expect(list.body.data[0].title).toBe('Rohan own ticket');
+
+    const assign = await request(app)
+      .patch(`/api/tickets/${list.body.data[0].id}/assign`)
+      .set(authHeader(forgedToken))
+      .send({ assignedTo: 'Ramesh' });
+    expect(assign.status).toBe(403);
   });
 });
